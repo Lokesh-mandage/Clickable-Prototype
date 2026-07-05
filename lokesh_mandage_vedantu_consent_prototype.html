@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Vedantu — Privacy-First Consent Prototype</title>
+<style>
+  :root{
+    --indigo: #1B1345;
+    --indigo-soft: #2E2461;
+    --coral: #FF6B4A;
+    --lavender: #EDE9FB;
+    --paper: #FFFDF9;
+    --slate: #4A4459;
+    --slate-light: #8D86A3;
+    --success: #2E7D5B;
+    --line: #E4DEF2;
+    --mono: 'IBM Plex Mono', 'Courier New', monospace;
+    --display: 'Poppins', 'Segoe UI', sans-serif;
+    --body: 'Inter', 'Segoe UI', sans-serif;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap');
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background: linear-gradient(180deg,#F4F1FB 0%, #ECE7F8 100%);
+    font-family: var(--body);
+    min-height:100vh;
+    display:flex; align-items:center; justify-content:center;
+    padding: 40px 16px;
+  }
+  .rig{
+    display:flex; gap:36px; align-items:flex-start; flex-wrap:wrap; justify-content:center;
+  }
+  .sidebar{
+    width: 220px; padding-top: 40px; color: var(--slate);
+  }
+  .sidebar h3{ font-family: var(--display); color: var(--indigo); font-size: 15px; margin-bottom: 10px;}
+  .sidebar p{ font-size: 12.5px; line-height:1.6; color: var(--slate-light); margin-bottom:16px;}
+  .step-list{ list-style:none; font-size:12.5px; }
+  .step-list li{ padding: 6px 0; border-bottom:1px solid var(--line); color: var(--slate-light); }
+  .step-list li.active{ color: var(--coral); font-weight:600; }
+
+  .phone{
+    width: 375px; height: 780px;
+    background: var(--paper);
+    border-radius: 44px;
+    border: 10px solid var(--indigo);
+    box-shadow: 0 30px 60px rgba(27,19,69,0.25);
+    position: relative;
+    overflow: hidden;
+  }
+  .notch{
+    position:absolute; top:10px; left:50%; transform:translateX(-50%);
+    width:120px; height:22px; background:var(--indigo); border-radius:12px; z-index:20;
+  }
+  .screen{
+    position:absolute; inset:0;
+    display:none;
+    flex-direction:column;
+    padding: 46px 22px 22px;
+    overflow-y:auto;
+  }
+  .screen.active{ display:flex; }
+
+  .brand-row{ display:flex; align-items:center; gap:8px; margin-bottom: 22px;}
+  .brand-dot{ width:10px; height:10px; border-radius:50%; background:var(--coral);}
+  .brand-name{ font-family:var(--display); font-weight:700; font-size:14px; color:var(--indigo); letter-spacing:0.3px;}
+
+  h1.title{ font-family:var(--display); font-size:21px; color:var(--indigo); font-weight:600; line-height:1.3; margin-bottom:6px;}
+  p.sub{ font-size:13px; color:var(--slate-light); margin-bottom:20px; line-height:1.5;}
+
+  label.field-label{ font-size:11.5px; font-weight:600; color:var(--slate); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px; display:block;}
+  input[type=text], input[type=email], input[type=date]{
+    width:100%; padding:12px 14px; border:1.5px solid var(--line); border-radius:12px;
+    font-size:14px; font-family:var(--body); color:var(--indigo); margin-bottom:16px; background:#fff;
+  }
+  input:focus{ outline:none; border-color:var(--coral); }
+
+  .btn{
+    width:100%; padding:14px; border-radius:14px; border:none; font-family:var(--display);
+    font-weight:600; font-size:14px; cursor:pointer; margin-top:6px; transition:transform .15s ease;
+  }
+  .btn:active{ transform: scale(0.97); }
+  .btn-primary{ background:var(--indigo); color:#fff; }
+  .btn-secondary{ background:var(--lavender); color:var(--indigo); }
+  .btn-ghost{ background:transparent; color:var(--slate-light); font-weight:500; font-family:var(--body); font-size:12.5px; text-align:center; padding:10px;}
+
+  .spacer{flex:1;}
+
+  /* purpose cards */
+  .purpose-card{
+    border:1.5px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px;
+    display:flex; justify-content:space-between; align-items:flex-start; gap:10px;
+  }
+  .purpose-card h4{ font-size:13.5px; color:var(--indigo); font-weight:600; margin-bottom:4px; }
+  .purpose-card p{ font-size:11.5px; color:var(--slate-light); line-height:1.4; }
+  .switch{ position:relative; width:38px; height:22px; flex-shrink:0; }
+  .switch input{ opacity:0; width:0; height:0; }
+  .slider{ position:absolute; inset:0; background:var(--line); border-radius:20px; cursor:pointer; transition:.2s;}
+  .slider:before{ content:""; position:absolute; width:16px; height:16px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s;}
+  .switch input:checked + .slider{ background:var(--success); }
+  .switch input:checked + .slider:before{ transform:translateX(16px); }
+  .switch input:disabled + .slider{ background:var(--success); opacity:0.55; cursor:not-allowed;}
+
+  .req-tag{ display:inline-block; font-size:9.5px; font-family:var(--mono); background:var(--lavender); color:var(--indigo-soft); padding:2px 7px; border-radius:6px; margin-top:4px;}
+
+  /* parent avatar banner */
+  .banner{
+    background:var(--lavender); border-radius:14px; padding:14px; display:flex; gap:10px; align-items:center; margin-bottom:18px;
+  }
+  .avatar{ width:36px; height:36px; border-radius:50%; background:var(--coral); color:#fff; display:flex; align-items:center; justify-content:center; font-family:var(--display); font-weight:600; font-size:14px; flex-shrink:0;}
+  .banner p{ font-size:12px; color:var(--indigo-soft); line-height:1.4;}
+  .banner b{ color:var(--indigo); }
+
+  /* receipt / boarding pass */
+  .receipt{
+    background: var(--indigo); color:#fff; border-radius:18px; overflow:hidden; margin-bottom:18px;
+    box-shadow: 0 12px 24px rgba(27,19,69,0.25);
+  }
+  .receipt-top{ padding:20px 20px 16px; }
+  .receipt-top .tag{ font-family:var(--mono); font-size:10px; color:#B9AEE6; letter-spacing:1px; text-transform:uppercase;}
+  .receipt-top h2{ font-family:var(--display); font-size:18px; margin-top:6px; }
+  .perforation{ position:relative; height:0; border-top:2px dashed rgba(255,255,255,0.25); margin:0 16px;}
+  .perforation:before, .perforation:after{
+    content:""; position:absolute; top:-9px; width:18px; height:18px; background:#ECE7F8; border-radius:50%;
+  }
+  .perforation:before{ left:-25px; }
+  .perforation:after{ right:-25px; }
+  .receipt-body{ padding:16px 20px 20px; }
+  .receipt-row{ display:flex; justify-content:space-between; font-size:11.5px; padding:7px 0; border-bottom:1px solid rgba(255,255,255,0.1); font-family:var(--mono);}
+  .receipt-row span:first-child{ color:#B9AEE6; }
+
+  .rights-item{
+    display:flex; align-items:center; gap:12px; padding:14px 4px; border-bottom:1px solid var(--line); cursor:pointer;
+  }
+  .rights-item:last-child{border-bottom:none;}
+  .rights-icon{ width:36px; height:36px; border-radius:10px; background:var(--lavender); display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0;}
+  .rights-item h4{ font-size:13.5px; color:var(--indigo); font-weight:600;}
+  .rights-item p{ font-size:11px; color:var(--slate-light); }
+  .chev{ margin-left:auto; color:var(--slate-light); font-size:16px; }
+
+  .status-pill{ display:inline-flex; align-items:center; gap:6px; background:#E4F3EC; color:var(--success); font-size:11.5px; font-weight:600; padding:6px 12px; border-radius:20px; margin-bottom:18px; align-self:flex-start;}
+  .status-pill .dot{ width:6px; height:6px; border-radius:50%; background:var(--success);}
+
+  .confirm-icon{ width:64px; height:64px; border-radius:50%; background:var(--lavender); display:flex; align-items:center; justify-content:center; font-size:30px; margin: 30px auto 20px;}
+
+  .center-text{ text-align:center; }
+
+  ::-webkit-scrollbar{ display:none; }
+</style>
+</head>
+<body>
+
+<div class="rig">
+  <div class="sidebar">
+    <h3>Vedantu Consent Prototype</h3>
+    <p>Happy-path clickable flow — DPDP Act 2023 aligned consent, parental approval, and data-rights exercise.</p>
+    <ul class="step-list" id="stepList">
+      <li data-s="s1">1. Sign up</li>
+      <li data-s="s2">2. Age check</li>
+      <li data-s="s3">3. Parent consent</li>
+      <li data-s="s4">4. Purpose-wise approval</li>
+      <li data-s="s5">5. Consent receipt</li>
+      <li data-s="s6">6. Privacy Center</li>
+      <li data-s="s7">7. Exercise a right</li>
+      <li data-s="s8">8. Request confirmed</li>
+    </ul>
+  </div>
+
+  <div class="phone">
+    <div class="notch"></div>
+
+    <!-- Screen 1: Sign up -->
+    <div class="screen active" id="s1">
+      <div class="brand-row"><div class="brand-dot"></div><div class="brand-name">VEDANTU</div></div>
+      <h1 class="title">Create your account</h1>
+      <p class="sub">Just a few details to get you learning.</p>
+      <label class="field-label">Full name</label>
+      <input type="text" value="Aarav Sharma">
+      <label class="field-label">Date of birth</label>
+      <input type="date" value="2012-04-18">
+      <label class="field-label">Email</label>
+      <input type="email" value="aarav.sharma@example.com">
+      <div class="spacer"></div>
+      <button class="btn btn-primary" onclick="go('s2')">Continue</button>
+    </div>
+
+    <!-- Screen 2: Age check -->
+    <div class="screen" id="s2">
+      <div class="brand-row"><div class="brand-dot"></div><div class="brand-name">VEDANTU</div></div>
+      <div class="confirm-icon">🎂</div>
+      <h1 class="title center-text">We noticed you're under 18</h1>
+      <p class="sub center-text">Indian law requires a parent or guardian to approve your account before we can collect your data. This keeps your information safe.</p>
+      <label class="field-label">Parent / guardian email</label>
+      <input type="email" value="riya.sharma@example.com">
+      <div class="spacer"></div>
+      <button class="btn btn-primary" onclick="go('s3')">Send approval request</button>
+      <button class="btn btn-ghost" onclick="go('s1')">← Back</button>
+    </div>
+
+    <!-- Screen 3: Parent consent landing -->
+    <div class="screen" id="s3">
+      <div class="brand-row"><div class="brand-dot"></div><div class="brand-name">VEDANTU · For Parents</div></div>
+      <div class="banner">
+        <div class="avatar">R</div>
+        <p><b>Riya Sharma</b>, your child <b>Aarav</b> wants to join Vedantu. Please review what we'd collect and why before he can start learning.</p>
+      </div>
+      <h1 class="title">Verify it's you</h1>
+      <p class="sub">We sent a 6-digit code to your phone ending in •••42. Enter it to review consent.</p>
+      <label class="field-label">Verification code</label>
+      <input type="text" value="4 8 2 9 1 0" style="letter-spacing:6px; text-align:center; font-family:var(--mono); font-size:16px;">
+      <div class="spacer"></div>
+      <button class="btn btn-primary" onclick="go('s4')">Verify & review consent</button>
+    </div>
+
+    <!-- Screen 4: Purpose-wise consent -->
+    <div class="screen" id="s4">
+      <h1 class="title">What Aarav's account needs</h1>
+      <p class="sub">Turn off anything you're not comfortable with. Required items are locked because Aarav can't learn on Vedantu without them.</p>
+
+      <div class="purpose-card">
+        <div>
+          <h4>Name, class & subjects</h4>
+          <p>To assign the right teacher and curriculum.</p>
+          <span class="req-tag">REQUIRED</span>
+        </div>
+        <label class="switch"><input type="checkbox" checked disabled><span class="slider"></span></label>
+      </div>
+
+      <div class="purpose-card">
+        <div>
+          <h4>Class attendance & test scores</h4>
+          <p>To track progress and share reports with you.</p>
+          <span class="req-tag">REQUIRED</span>
+        </div>
+        <label class="switch"><input type="checkbox" checked disabled><span class="slider"></span></label>
+      </div>
+
+      <div class="purpose-card">
+        <div>
+          <h4>Personalised recommendations</h4>
+          <p>Suggest videos & practice sets based on performance.</p>
+        </div>
+        <label class="switch"><input type="checkbox" checked id="opt1"><span class="slider"></span></label>
+      </div>
+
+      <div class="purpose-card">
+        <div>
+          <h4>Marketing emails & offers</h4>
+          <p>Occasional updates about new courses and discounts.</p>
+        </div>
+        <label class="switch"><input type="checkbox" id="opt2"><span class="slider"></span></label>
+      </div>
+
+      <div class="spacer"></div>
+      <button class="btn btn-primary" onclick="go('s5')">Approve & continue</button>
+    </div>
+
+    <!-- Screen 5: Consent receipt -->
+    <div class="screen" id="s5">
+      <h1 class="title">You're all set</h1>
+      <p class="sub">Here's a copy of exactly what you approved. It's always in Aarav's Privacy Center too.</p>
+
+      <div class="receipt">
+        <div class="receipt-top">
+          <div class="tag">Consent Receipt</div>
+          <h2>Aarav Sharma</h2>
+        </div>
+        <div class="perforation"></div>
+        <div class="receipt-body">
+          <div class="receipt-row"><span>APPROVED BY</span><span>Riya Sharma (parent)</span></div>
+          <div class="receipt-row"><span>DATE</span><span>05 JUL 2026, 8:42 PM</span></div>
+          <div class="receipt-row"><span>ACADEMIC DATA</span><span>GRANTED</span></div>
+          <div class="receipt-row"><span>RECOMMENDATIONS</span><span>GRANTED</span></div>
+          <div class="receipt-row"><span>MARKETING</span><span>DECLINED</span></div>
+          <div class="receipt-row"><span>VALID UNTIL</span><span>REVIEW IN 12 MO</span></div>
+        </div>
+      </div>
+
+      <button class="btn btn-secondary" onclick="go('s6')">Go to Privacy Center</button>
+    </div>
+
+    <!-- Screen 6: Privacy Center -->
+    <div class="screen" id="s6">
+      <h1 class="title">Privacy Center</h1>
+      <p class="sub">Manage Aarav's consent and data, any time.</p>
+      <div class="status-pill"><span class="dot"></span> Consent active & up to date</div>
+
+      <div class="rights-item" onclick="go('s7')">
+        <div class="rights-icon">📄</div>
+        <div><h4>View & download data</h4><p>Get a copy of everything we hold</p></div>
+        <div class="chev">›</div>
+      </div>
+      <div class="rights-item" onclick="go('s4')">
+        <div class="rights-icon">🔧</div>
+        <div><h4>Edit consent choices</h4><p>Change what's shared, any time</p></div>
+        <div class="chev">›</div>
+      </div>
+      <div class="rights-item" onclick="go('s7')">
+        <div class="rights-icon">🗑️</div>
+        <div><h4>Delete account data</h4><p>Permanently erase Aarav's data</p></div>
+        <div class="chev">›</div>
+      </div>
+    </div>
+
+    <!-- Screen 7: Exercise a right -->
+    <div class="screen" id="s7">
+      <h1 class="title">Download Aarav's data</h1>
+      <p class="sub">We'll prepare a file with his profile, activity, and consent history. This usually takes under 48 hours.</p>
+
+      <div class="purpose-card">
+        <div><h4>Profile & academic records</h4><p>Name, class, scores, attendance</p></div>
+        <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+      </div>
+      <div class="purpose-card">
+        <div><h4>Activity & usage logs</h4><p>Videos watched, tests attempted</p></div>
+        <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+      </div>
+      <div class="purpose-card">
+        <div><h4>Consent history</h4><p>Every approval you've given, with dates</p></div>
+        <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+      </div>
+
+      <div class="spacer"></div>
+      <button class="btn btn-primary" onclick="go('s8')">Request this data</button>
+      <button class="btn btn-ghost" onclick="go('s6')">← Back to Privacy Center</button>
+    </div>
+
+    <!-- Screen 8: Confirmation -->
+    <div class="screen" id="s8">
+      <div class="confirm-icon">✅</div>
+      <h1 class="title center-text">Request received</h1>
+      <p class="sub center-text">We'll email a secure download link to riya.sharma@example.com within 48 hours. You can track its status any time in Privacy Center.</p>
+      <div class="spacer"></div>
+      <button class="btn btn-secondary" onclick="go('s6')">Back to Privacy Center</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function go(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.step-list li').forEach(li => li.classList.remove('active'));
+  const nav = document.querySelector('.step-list li[data-s="'+id+'"]');
+  if(nav) nav.classList.add('active');
+}
+document.querySelectorAll('.step-list li').forEach(li=>{
+  li.addEventListener('click', ()=>go(li.dataset.s));
+});
+go('s1');
+</script>
+</body>
+</html>
